@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='ek-v18',KEY='einkommen-v1';
+const VERSION='ek-v19',KEY='einkommen-v1';
 const $=s=>document.querySelector(s),view=$('#view');
 const EUR=new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'});
 const fm=x=>isFinite(x)?EUR.format(Math.abs(x)<.005?0:x):'—';
@@ -396,7 +396,7 @@ function removeLine(r,k){const t=k.slice(0,1),id=k.slice(2);if(t==='x'){r.extra=
 function addLine(r,xcol,name){r.extra=r.extra||[];r.xcol=xcol;const id=Date.now().toString(36)+Math.random().toString(36).slice(2,5);r.extra.push({id,name,amount:0});return id}
 
 /* ---------- Neu / Bearbeiten ---------- */
-function subsOf(src){const ys=incs().filter(r=>srcOf(r)===src);if(!ys.length)return[];const maxY=Math.max(...ys.map(yr));const subs=[...new Set(ys.filter(r=>yr(r)===maxY&&r.sub).map(r=>r.sub))];return subs.length?subs:['']}
+function subsOf(src){const ys=incs().filter(r=>srcOf(r)===src);if(!ys.length)return[];const seen=new Set(),subs=[];for(const y of[...new Set(ys.map(yr))].sort((a,b)=>b-a))for(const r of ys)if(yr(r)===y&&r.sub&&!seen.has(r.sub)){seen.add(r.sub);subs.push(r.sub)}return subs.length?subs:['']}
 function template(src,sub){const rs=incs().filter(r=>srcOf(r)===src&&!r.plan&&!r.user);const main=subsOf(src)[0];const m=rs.filter(r=>r.sub===sub||(!r.sub&&sub===main));return(m.length?m:rs).sort(byDate).pop()}
 function dkey(src,sub){return src+'|'+(sub||'')}
 function makeDraft(src,sub,date){const tpl=template(src,sub);if(!tpl)return null;const tb=T(tpl);
@@ -419,7 +419,7 @@ function withDraft(fn){const d=U.form.rec;Calc.setDB({tables:S.tables,recs:{...S
 function initForm(){const src=U.form?.src||SRCS[0],subs=subsOf(src);const sub=U.form&&subs.includes(U.form.sub)?U.form.sub:subs[0];const date=U.form?.rec?.date||today();
  const old=U.form;const rec=makeDraft(src,sub,date);U.form={mode:'new',src,sub,rec,orig:rec&&JSON.parse(JSON.stringify(rec.f)),addBudget:true,replace:true,ex:old&&old.mode==='new'?!!old.ex:!!U.exPreset};U.exPreset=false;
  if(old&&old.mode==='new'&&rec){if(old.rec&&old.rec.v.B)rec.v.B=old.rec.v.B;rec.plan=old.rec?.plan||false}}
-function planMatch(F){const d=F.rec;const c=incs().filter(r=>r.plan&&r.id!==d.id&&srcOf(r)===F.src&&String(r.date).slice(0,7)===d.date.slice(0,7));return c.find(r=>(r.sub||'')===(F.sub||''))||(F.sub===subsOf(F.src)[0]?c.find(r=>!r.sub):null)}
+function planMatch(F){const d=F.rec;const c=incs(null,true).filter(r=>r.plan&&r.id!==d.id&&srcOf(r)===F.src&&String(r.date).slice(0,7)===d.date.slice(0,7));return c.find(r=>(r.sub||'')===(F.sub||''))||(F.sub===subsOf(F.src)[0]?c.find(r=>!r.sub):null)}
 function budFor(date){return all().find(r=>isBud(r)&&String(r.date).slice(0,7)===date.slice(0,7))}
 function form(){if(!years().length)return`<h1>Neue Einnahme</h1>${emptyHint()}`;
  if(!U.form||(U.form.mode==='new'&&!U.form.rec))initForm();const F=U.form,d=F.rec;if(!d)return`<h1>Neue Einnahme</h1><div class="card empty">Für diese Quelle gibt es noch keine Vorlage.</div>`;
